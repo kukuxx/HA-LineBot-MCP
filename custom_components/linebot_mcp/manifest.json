@@ -5,7 +5,7 @@
     "domain": "linebot_mcp",
     "name": "LINE Bot MCP",
     "version": "1.0.1",
-    "homeassistant": "2025.10.0",
+    "homeassistant": "2026.12.2",
     "config_flow": true,
     "dependencies": [
         "http"
@@ -15,11 +15,11 @@
     "integration_type": "service",
     "iot_class": "cloud_push",
     "requirements": [
-        "line-bot-sdk==3.17.1",
+        "line-bot-sdk==3.19.2",
         "urllib3>=2.0.5",
-        "mcp==1.14.1",
+        "mcp==2.3.0",
         "aiohttp_sse==2.2.0",
-        "anyio==4.10.0"
+        "anyio==4.16.0"
     ],
     "loggers": [
         "linebot_mcp"

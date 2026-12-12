@@ -1,13 +1,12 @@
 """The LINE Bot MCP Server implementation."""
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Sequence
-from typing import Any, Optional
+from typing import Any
 
 from mcp import types
-from mcp.server import Server
+from mcp.server import Server, ServerRequestContext
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -118,7 +117,7 @@ class LineBotMCP:
             types.Tool(
                 name=self._send_toolname,
                 description="Send messages to LINE user/group. Supports text, image, location messages (max 5 per request)",
-                inputSchema={
+                input_schema={
                     "type": "object",
                     "properties": {
                         "botID": {
@@ -144,7 +143,7 @@ class LineBotMCP:
             types.Tool(
                 name=self._reply_toolname,
                 description="Reply to LINE message within 30s (max 5 messages)",
-                inputSchema={
+                input_schema={
                     "type": "object",
                     "properties": {
                         "botID": {
@@ -168,7 +167,7 @@ class LineBotMCP:
             types.Tool(
                 name=self._quota_toolname,
                 description="Get LINE Bot monthly message quota usage information",
-                inputSchema={
+                input_schema={
                     "type": "object", 
                     "properties": {
                         "botID": {
@@ -303,30 +302,42 @@ class MCPServerManager:
     
     def __init__(self, hass: HomeAssistant):
         self.hass = hass
-        self._server: Optional[Server] = None
-        self._lock = asyncio.Lock()
         
-    async def get_server(self) -> Server:
-        """獲取或創建 server 實例"""
-        async with self._lock:
-            if self._server is None:
-                self._server = await self._create_server()
-            return self._server
+    async def get_server(self) -> Server[Any]:
+        """為每個 MCP 連線建立獨立的 server 實例。"""
+        return await self._create_server()
     
-    async def _create_server(self) -> Server:
+    async def _create_server(self) -> Server[Any]:
         """創建新的 server 實例"""
-        server = Server[Any]("linebot_mcp")
-        
-        @server.list_tools()
-        async def list_tools() -> list[types.Tool]:
-            """列出可用的 LINE Bot 工具"""
-            linebot_mcp = LineBotMCP(self.hass)
-            return linebot_mcp._get_tool_definitions
+        linebot_mcp = LineBotMCP(self.hass)
 
-        @server.call_tool()
-        async def call_tool(tool_name: str, arguments: dict) -> Sequence[types.TextContent]:
+        async def list_tools(
+            ctx: ServerRequestContext[Any],
+            params: types.PaginatedRequestParams | None = None,
+        ) -> types.ListToolsResult:
+            """列出可用的 LINE Bot 工具"""
+            return types.ListToolsResult(tools=linebot_mcp._get_tool_definitions)
+
+        async def call_tool(
+            ctx: ServerRequestContext[Any],
+            params: types.CallToolRequestParams,
+        ) -> types.CallToolResult:
             """處理工具調用"""
-            linebot_mcp = LineBotMCP(self.hass)
-            return await linebot_mcp.call_tool(tool_name, arguments)
-        
-        return server
+            try:
+                content = await linebot_mcp.call_tool(
+                    params.name,
+                    params.arguments or {},
+                )
+            except HomeAssistantError as err:
+                return types.CallToolResult(
+                    content=[types.TextContent(type="text", text=str(err))],
+                    is_error=True,
+                )
+
+            return types.CallToolResult(content=list(content))
+
+        return Server[Any](
+            name="linebot_mcp",
+            on_list_tools=list_tools,
+            on_call_tool=call_tool,
+        )

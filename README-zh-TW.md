@@ -117,6 +117,7 @@ AI 助手可以使用以下工具：
 - `get_quota` - 查詢配額
 
 **MCP 連線端點：**
+- Streamable HTTP（建議）: `http://your-ha-url:8123/api/linebotmcp`
 - SSE: `http://your-ha-url:8123/linebotmcp/sse`
 
 ## 📱 支援的訊息類型

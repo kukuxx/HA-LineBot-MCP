@@ -116,11 +116,10 @@ Available tools for AI assistants:
 * `reply_message` — Reply to a message
 * `get_quota` — Get usage quota
 
-**MCP SSE Endpoint:**
+**MCP Endpoints:**
 
-```
-http://your-ha-url:8123/linebotmcp/sse
-```
+- Streamable HTTP (recommended): `http://your-ha-url:8123/api/linebotmcp`
+- SSE (legacy): `http://your-ha-url:8123/linebotmcp/sse`
 
 ## 📱 Supported Message Types
 
